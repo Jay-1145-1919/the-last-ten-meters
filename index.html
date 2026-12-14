@@ -333,6 +333,7 @@ dialog h2 { font-size: 2.5rem; line-height: 1; margin-bottom: 11px; }
 const TAU = Math.PI * 2;
 const STEP = 1 / 120;
 const DOCK_RADIUS = 108;
+const DOCKING_ARM = {x: 67, y: -8, width: DOCK_RADIUS - 3 - 67, height: 16};
 const DOCK_OFFSET = 127;
 const DOCK_DISTANCE = 19;
 const DOCK_SPEED = 22;
@@ -347,6 +348,11 @@ const WALLS = [
   {x: 721, y: 355, width: 217, height: 66},
   {x: 921, y: 234, width: 24, height: 121}
 ];
+const SHUTTLE_OUTLINE = [
+  [21, 0], [7, -6], [-4, -8], [-14, -15], [-13, -5], [-18, -4],
+  [-18, 4], [-13, 5], [-14, 15], [-4, 8], [7, 6]
+];
+const SHUTTLE_RADIUS = Math.max(...SHUTTLE_OUTLINE.map(([x, y]) => Math.hypot(x, y)));
 const MISSIONS = [
   {
     name: "First Contact",
@@ -387,6 +393,51 @@ const angleDifference = (from, to) => ((to - from + Math.PI) % TAU + TAU) % TAU 
 const inside = (box, point, padding = 0) =>
   point.x >= box.x - padding && point.x < box.x + box.width + padding &&
   point.y >= box.y - padding && point.y < box.y + box.height + padding;
+
+function segmentTouchesBox(start, end, box) {
+  let enter = 0;
+  let exit = 1;
+  for (const [axis, size] of [["x", "width"], ["y", "height"]]) {
+    const low = box[axis];
+    const high = low + box[size];
+    const travel = end[axis] - start[axis];
+    if (Math.abs(travel) < 1e-9) {
+      if (start[axis] < low || start[axis] > high) return false;
+      continue;
+    }
+    const near = (low - start[axis]) / travel;
+    const far = (high - start[axis]) / travel;
+    enter = Math.max(enter, Math.min(near, far));
+    exit = Math.min(exit, Math.max(near, far));
+    if (enter > exit) return false;
+  }
+  return true;
+}
+
+function touchesDockingArm(position, heading, station, portAngle) {
+  const outward = direction(portAngle);
+  const offset = subtract(position, station);
+  const local = {x: dot(offset, outward), y: cross(outward, offset)};
+  if (!inside(DOCKING_ARM, local, SHUTTLE_RADIUS + 1e-9)) return false;
+
+  const {x: cosine, y: sine} = direction(heading - portAngle);
+  const outline = SHUTTLE_OUTLINE.map(([x, y]) => ({
+    x: local.x + x * cosine - y * sine,
+    y: local.y + x * sine + y * cosine
+  }));
+  const centerX = DOCKING_ARM.x + DOCKING_ARM.width / 2;
+  const centerY = DOCKING_ARM.y + DOCKING_ARM.height / 2;
+  let enclosesCenter = false;
+  for (const [index, a] of outline.entries()) {
+    const b = outline[(index + 1) % outline.length];
+    if (segmentTouchesBox(a, b, DOCKING_ARM)) return true;
+    if ((a.y > centerY) !== (b.y > centerY) &&
+        centerX < a.x + (b.x - a.x) * (centerY - a.y) / (b.y - a.y)) {
+      enclosesCenter = !enclosesCenter;
+    }
+  }
+  return enclosesCenter;
+}
 
 class Flight {
   constructor(index = 0) {
@@ -531,7 +582,14 @@ class Flight {
   }
 
   checkDocking(dt) {
-    const outward = direction(this.portAngle());
+    const station = this.station();
+    const portAngle = this.portAngle();
+    if (touchesDockingArm(this.position, this.heading, station, portAngle)) {
+      this.finish("failure", "Your shuttle struck the station’s docking arm.");
+      return;
+    }
+
+    const outward = direction(portAngle);
     const offset = subtract(this.position, this.port(this.time, DOCK_OFFSET));
     const approachDepth = dot(offset, outward);
     const offCenter = Math.abs(cross(offset, outward));
@@ -548,7 +606,7 @@ class Flight {
         this.finish("failure", speed > DOCK_SPEED ? "Docking impact. Approach speed was too high." : "Docking impact. The nose was misaligned.");
       }
     }
-    if (!this.outcome && distance(this.position, this.station()) < 85) {
+    if (!this.outcome && distance(this.position, station) < 85) {
       this.finish("failure", "Your shuttle struck the station hull.");
     }
   }
@@ -679,8 +737,7 @@ function drawShuttle(ctx, position, heading, throttle, time) {
     line(ctx, 2, -9, 12 - 13 * throttle, -14, "#f6ba91", 2.2);
     line(ctx, 2, 9, 12 - 13 * throttle, 14, "#f6ba91", 2.2);
   }
-  polygon(ctx, [[21,0],[7,-6],[-4,-8],[-14,-15],[-13,-5],[-18,-4],[-18,4],[-13,5],[-14,15],[-4,8],[7,6]],
-    "#d7e5e9", "#8de2e8");
+  polygon(ctx, SHUTTLE_OUTLINE, "#d7e5e9", "#8de2e8");
   polygon(ctx, [[11,0],[-2,-3],[-8,0],[-2,3]], "#2d718a");
   ctx.restore();
 }
@@ -728,8 +785,10 @@ function drawPort(ctx, center, angle, showCorridor) {
     }
     disc(ctx, DOCK_OFFSET, 0, DOCK_DISTANCE, null, "#90dce574");
   }
-  tile(ctx, 67, -8, 40, 16, "#4d697b", "#83a7b9");
-  tile(ctx, 73, -4, 34, 8, "#214754");
+  const {x, y, width, height} = DOCKING_ARM;
+  tile(ctx, x, y, width, height, "#4d697b", "#83a7b9");
+  tile(ctx, x + 6, y + 4, width - 6, height - 8, "#214754");
+  tile(ctx, x + width, -6, 4, 12, "#4d697b");
   disc(ctx, DOCK_RADIUS, 0, 19, "#90dce529");
   line(ctx, DOCK_RADIUS, -13, DOCK_RADIUS, 13, PALETTE.cyan, 3);
   for (const side of [-1, 1]) {
