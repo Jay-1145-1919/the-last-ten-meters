@@ -1,0 +1,1234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080f17">
+<title>The Last Ten Meters</title>
+<style>
+:root {
+  color-scheme: dark;
+  --base: #080f17;
+  --panel: #101b26;
+  --card: #142230;
+  --edge: #2b3d4a;
+  --ink: #eff5f4;
+  --muted: #aebec8;
+  --lime: #e4f18c;
+  --cyan: #90dce5;
+  --coral: #f6a395;
+  --mono: "Cascadia Code", "Consolas", ui-monospace, monospace;
+  font-family: "Segoe UI", Inter, system-ui, sans-serif;
+  background: var(--base);
+  color: var(--ink);
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+[hidden] { display: none !important; }
+.shell { width: min(100% - 64px, 1360px); margin: 0 auto; padding-bottom: 36px; }
+.top, .top-right, .brand, .hero-actions, .progress, .section-heading, .flight-heading {
+  display: flex;
+  align-items: center;
+}
+.top { min-height: 72px; justify-content: space-between; gap: 16px; }
+.brand { gap: 11px; color: var(--ink); font-size: .94rem; font-weight: 650; letter-spacing: -.01em; }
+.brand-mark { width: 20px; height: 20px; flex: 0 0 auto; border: 1px solid var(--lime); border-radius: 50%; position: relative; }
+.brand-mark::before { content: ""; position: absolute; width: 7px; height: 7px; right: 2px; top: 2px; border: 1px solid var(--lime); background: var(--base); transform: rotate(38deg); }
+.top-right { gap: 16px; }
+.save-status, .eyebrow, .progress, .mission-id, .mission-status, .medal-state, .flight-status {
+  font-family: var(--mono);
+}
+.save-status { color: var(--muted); font-size: .78rem; }
+.save-status::before { content: ""; width: 6px; height: 6px; background: var(--lime); border-radius: 50%; display: inline-block; margin-right: 7px; vertical-align: 2px; }
+.save-status[data-persistent="false"]::before { background: var(--coral); }
+button, a.quiet { font: inherit; }
+button:not(:disabled), a.quiet { cursor: pointer; }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--cyan); outline-offset: 4px; }
+.primary, .quiet {
+  min-height: 44px;
+  border-radius: 7px;
+  font-size: .93rem;
+  font-weight: 660;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 10px 18px;
+}
+.primary { color: #172017; background: var(--lime); border: 1px solid var(--lime); }
+.primary:hover { background: #f4ffb4; border-color: #f4ffb4; }
+.quiet { color: var(--ink); background: #101c28; border: 1px solid #385060; text-decoration: none; }
+.quiet:hover { border-color: #91acb8; background: #1c2c39; }
+.hero {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--edge);
+  border-radius: 15px;
+  min-height: 442px;
+  background: #111f2e;
+}
+.hero::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(90deg, #0d1723 3%, #0d1723f8 28%, #0e1822d1 43%, #0c172342 65%, transparent);
+}
+.hero-copy { padding: 48px 4.6% 39px; max-width: 610px; }
+.hero-art { position: absolute; z-index: -2; right: 0; top: 0; width: 77%; height: 100%; object-fit: cover; object-position: center right; }
+.eyebrow { margin: 0 0 12px; color: var(--lime); text-transform: uppercase; letter-spacing: .145em; font-size: .81rem; }
+h1, h2, p { margin-top: 0; }
+.hero h1, .flight-heading h1, dialog h2 { color: #f4f7f4; letter-spacing: -.056em; }
+.hero h1 { font-size: clamp(3.5rem, 6.2vw, 6.65rem); line-height: .91; margin: 0 0 20px; font-weight: 730; }
+.intro { margin-bottom: 25px; max-width: 365px; line-height: 1.56; color: var(--muted); font-size: 1rem; }
+.hero-actions { gap: 11px; flex-wrap: wrap; }
+.progress { gap: 13px; margin-top: 27px; color: var(--muted); font-size: .79rem; flex-wrap: wrap; }
+.progress-segments { display: flex; gap: 4px; }
+.progress-segments span { display: block; width: 22px; height: 5px; background: #385061; border-radius: 1px; }
+.progress-segments .earned { background: var(--lime); }
+.overview { margin-top: 24px; }
+.section-heading { justify-content: space-between; gap: 8px 20px; margin-bottom: 11px; flex-wrap: wrap; }
+.section-heading h2 { font-size: 1.33rem; margin: 0; font-weight: 670; letter-spacing: -.025em; }
+.section-heading > span { color: var(--muted); font-size: .84rem; }
+.mission-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.mission-card, .medal-card { min-width: 0; text-align: left; border: 1px solid var(--edge); border-radius: 9px; color: var(--ink); background: var(--panel); }
+.mission-card { padding: 12px 14px; min-height: 84px; transition: border-color 120ms, background 120ms; }
+.mission-card:enabled:hover { border-color: var(--cyan); background: var(--card); }
+.mission-card:disabled { background: #0d1721; color: #b6c3ca; }
+.mission-card > span { display: flex; justify-content: space-between; align-items: baseline; gap: 4px; }
+.mission-id { color: var(--cyan); font-size: .72rem; }
+.mission-status { color: var(--muted); font-size: .7rem; }
+.mission-card[data-complete="true"] .mission-status { color: var(--lime); }
+.mission-card strong { font-size: .99rem; display: block; margin-top: 9px; font-weight: 650; }
+.medals { padding-top: 4px; scroll-margin-top: 15px; }
+.medal-card { padding: 12px; display: flex; gap: 11px; align-items: center; min-height: 68px; }
+.medal-card[data-earned="false"] { background: #0d1721; }
+.medal-card strong { font-size: .87rem; display: block; }
+.medal-state { color: var(--muted); font-size: .69rem; display: block; margin-top: 4px; }
+.medal-symbol {
+  --metal: var(--lime);
+  display: inline-grid;
+  place-content: center;
+  width: 31px;
+  height: 35px;
+  flex: 0 0 auto;
+  clip-path: polygon(50% 0, 96% 26%, 96% 75%, 50% 100%, 4% 75%, 4% 26%);
+  background: var(--metal);
+  position: relative;
+}
+.medal-symbol::before { content: ""; position: absolute; inset: 2px; background: #1f3027; clip-path: inherit; }
+.medal-symbol::after { content: "◆"; font-size: .93rem; color: var(--metal); position: relative; }
+.medal-card[data-earned="false"] .medal-symbol { --metal: #718b9a; }
+.medal-card[data-earned="false"] .medal-symbol::before { background: #162430; }
+.flight-heading { justify-content: space-between; gap: 16px; margin: 17px 0 22px; }
+.flight-heading h1 { font-size: clamp(2.6rem, 5vw, 4.5rem); line-height: .94; margin: 0; }
+.flight-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(248px, .3fr); gap: 13px; align-items: start; }
+.flight-main { min-width: 0; }
+.viewport { aspect-ratio: 5 / 3; position: relative; overflow: hidden; border: 1px solid var(--edge); background: #0a1524; border-radius: 12px; isolation: isolate; }
+.viewport canvas { display: block; width: 100%; height: 100%; outline: none; }
+.flight-status {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  padding: 11px 15px;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: clamp(.68rem, 1.1vw, .84rem);
+  text-transform: uppercase;
+  background: #0e1928db;
+  border-bottom: 1px solid #607e8e45;
+  color: #c6dae3;
+  pointer-events: none;
+}
+#phase::before { content: ""; width: 6px; height: 6px; margin-right: 8px; vertical-align: 2px; border-radius: 50%; background: var(--lime); display: inline-block; }
+.flight-notice { position: absolute; bottom: 12px; left: 12px; border: 1px solid #526659; border-radius: 5px; font-size: .82rem; color: var(--lime); padding: 7px 9px; background: #0d1925ec; }
+.replay-bar { position: absolute; left: 15px; right: 15px; bottom: 12px; color: var(--muted); font-size: .78rem; }
+.replay-track { height: 3px; background: var(--edge); margin-bottom: 4px; }
+#replay-fill { height: 100%; width: 0; background: var(--coral); }
+.replay-ship { color: var(--coral); margin-right: 14px; }
+.replay-target { color: var(--cyan); }
+.controls, .touch-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px 16px;
+  padding: 10px 0 0;
+  color: var(--muted);
+  font-size: .78rem;
+  align-items: center;
+}
+.controls span { white-space: nowrap; }
+kbd { color: var(--ink); background: #182736; border: 1px solid #304656; min-width: 20px; display: inline-block; text-align: center; padding: 2px 4px; border-radius: 4px; font-family: var(--mono); font-size: .73rem; }
+.touch-controls { display: none; }
+.touch-controls button { touch-action: none; border: 1px solid #3a4e5e; border-radius: 6px; background: #1b2c3a; color: var(--ink); padding: 7px 10px; min-height: 40px; }
+.touch-controls button:active { border-color: var(--lime); }
+.flight-side { border: 1px solid var(--edge); border-radius: 12px; background: var(--panel); padding: 22px 19px; }
+.flight-side h2 { font-size: 1rem; letter-spacing: -.01em; margin: 0 0 10px; }
+.brief p { color: var(--muted); line-height: 1.5; margin: 0; font-size: .91rem; }
+.telemetry { border-top: 1px solid var(--edge); padding-top: 16px; margin-top: 18px; }
+.telemetry dl { margin: 0; }
+.telemetry dl div, .fuel > div { display: flex; justify-content: space-between; align-items: baseline; gap: 7px; }
+.telemetry dl div { padding: 0 0 12px; }
+.telemetry dt, .fuel { color: var(--muted); font-size: .81rem; }
+.telemetry dd, #fuel-number { margin: 0; color: var(--ink); font: .89rem var(--mono); white-space: nowrap; }
+.telemetry dd[data-ok="true"], #fuel-number { color: var(--lime); }
+.fuel { border-top: 1px solid var(--edge); padding-top: 13px; margin-top: 3px; }
+progress { appearance: none; display: block; width: 100%; height: 5px; margin: 8px 0 18px; border: 0; color: var(--lime); background: var(--edge); }
+progress::-webkit-progress-bar { background: var(--edge); }
+progress::-webkit-progress-value { background: var(--lime); }
+progress::-moz-progress-bar { background: var(--lime); }
+#launch { width: 100%; }
+dialog {
+  width: min(470px, calc(100% - 32px));
+  max-height: calc(100% - 32px);
+  padding: 0;
+  background: #152432;
+  color: var(--ink);
+  border: 1px solid #526f7e;
+  border-radius: 14px;
+  box-shadow: 0 15px 85px #0009;
+}
+dialog::backdrop { background: #060b13bd; }
+.dialog-content { padding: 29px; border-top: 3px solid var(--lime); }
+dialog[data-tone="failure"] .dialog-content { border-top-color: var(--coral); }
+dialog[data-tone="failure"] .eyebrow { color: var(--coral); }
+dialog h2 { font-size: 2.5rem; line-height: 1; margin-bottom: 11px; }
+.result-detail { color: var(--muted); margin-bottom: 19px; line-height: 1.45; }
+.result-medal { display: flex; align-items: center; gap: 12px; padding: 11px; margin-bottom: 18px; border: 1px solid #50634d; border-radius: 8px; background: #233428; }
+.result-medal-type { display: block; color: var(--lime); font: .72rem var(--mono); margin-bottom: 3px; }
+.dialog-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.noscript { margin: 20px; }
+@media (max-width: 870px) {
+  .shell { width: calc(100% - 32px); }
+  .hero { min-height: 386px; }
+  .hero-copy { padding: 34px 5% 32px; }
+  .hero-art { width: 86%; opacity: .88; }
+  .hero::after { background: linear-gradient(90deg, #0d1723 4%, #0d1723f2 36%, #0e182279 74%, #0d172300); }
+  .mission-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 670px) {
+  .top { min-height: 60px; }
+  .hero h1 { font-size: clamp(3.25rem, 12vw, 4.4rem); }
+  .hero-art { width: 100%; opacity: .61; }
+  .flight-layout { grid-template-columns: 1fr; }
+  .flight-side { padding: 15px; }
+  .intro { max-width: 285px; }
+  .save-status { font-size: .7rem; }
+  body[data-screen="flight"] .top-right .save-status { display: none; }
+}
+@media (pointer: coarse) {
+  .touch-controls { display: flex; }
+  .controls { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mission-card { transition: none; }
+}
+
+</style>
+</head>
+<body data-screen="title">
+<div class="shell">
+  <header class="top">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"></span> The Last Ten Meters</div>
+    <div class="top-right"><span id="save-status" class="save-status">Local save</span><button id="home" class="quiet" type="button" hidden>Title screen</button></div>
+  </header>
+  <main>
+    <section id="title-screen" aria-labelledby="game-title">
+      <div class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">Orbital docking and rescue</p>
+          <h1 id="game-title">The Last<br>Ten Meters</h1>
+          <p class="intro">Pilot a rescue shuttle through four missions, from your first station docking to a cargo recovery.</p>
+          <div class="hero-actions">
+            <button type="button" id="continue" class="primary">Begin campaign</button>
+            <a class="quiet" href="#medals">Achievements</a>
+          </div>
+          <div class="progress" aria-label="Campaign progress">
+            <div id="title-progress" class="progress-segments" aria-hidden="true"></div>
+            <span id="title-count">0 of 4 missions complete</span>
+          </div>
+        </div>
+        <canvas id="title-art" class="hero-art" width="1000" height="600" aria-hidden="true"></canvas>
+      </div>
+      <section aria-labelledby="select-title" class="overview">
+        <div class="section-heading"><h2 id="select-title">Missions</h2><span>Complete each mission to unlock the next.</span></div>
+        <div id="title-missions" class="mission-grid"></div>
+      </section>
+      <section aria-labelledby="medals-title" id="medals" class="overview medals">
+        <div class="section-heading"><h2 id="medals-title">Achievements</h2><span id="medal-count">0 of 4 earned</span></div>
+        <div id="medal-list" class="mission-grid"></div>
+      </section>
+    </section>
+
+    <section id="flight-screen" hidden aria-labelledby="flight-title">
+      <div class="flight-heading">
+        <div><p id="mission-number" class="eyebrow"></p><h1 id="flight-title"></h1></div>
+      </div>
+      <div class="flight-layout">
+        <section class="flight-main" aria-label="Flight area">
+          <div class="viewport" id="viewport">
+            <canvas id="flight-art" tabindex="-1" width="1000" height="600" aria-label="Top-down spacecraft and docking target"></canvas>
+            <div class="flight-status"><span id="phase">Briefing</span><span id="clock">T+ 00:00</span></div>
+            <div id="notice" class="flight-notice" role="status" hidden></div>
+            <div id="replay-bar" class="replay-bar" hidden>
+              <div class="replay-track"><div id="replay-fill"></div></div>
+              <span class="replay-ship">Shuttle path</span><span class="replay-target">Target path</span>
+            </div>
+          </div>
+          <div class="touch-controls" aria-label="Touch flight controls">
+            <button type="button" data-hold="KeyA">Turn left</button>
+            <button type="button" data-hold="KeyD">Turn right</button>
+            <button type="button" data-hold="KeyW">Thrust</button>
+            <button type="button" data-hold="KeyS">Reverse</button>
+            <button type="button" data-hold="ShiftLeft">Fine</button>
+            <button type="button" id="touch-tether" hidden>Tether</button>
+          </div>
+          <div class="controls" aria-label="Keyboard controls">
+            <span><kbd>A</kbd> <kbd>D</kbd> Turn</span>
+            <span><kbd>W</kbd> <kbd>S</kbd> Thrust / reverse</span>
+            <span><kbd>Shift</kbd> Precision</span>
+            <span><kbd>R</kbd> Restart</span>
+            <span id="hint-tether" hidden><kbd>Space</kbd> Tether</span>
+          </div>
+        </section>
+        <aside class="flight-side" aria-label="Mission briefing and telemetry">
+          <div class="brief"><h2>Objective</h2><p id="objective"></p></div>
+          <div class="telemetry"><h2>Flight telemetry</h2><dl id="readouts">
+            <div><dt id="metric-name-0"></dt><dd id="metric-value-0"></dd></div>
+            <div><dt id="metric-name-1"></dt><dd id="metric-value-1"></dd></div>
+            <div><dt id="metric-name-2"></dt><dd id="metric-value-2"></dd></div>
+          </dl></div>
+          <div class="fuel">
+            <div><span>Propellant</span><span id="fuel-number">100%</span></div>
+            <progress id="fuel" value="100" max="100" aria-label="Propellant remaining"></progress>
+          </div>
+          <button type="button" id="launch" class="primary">Begin mission</button>
+        </aside>
+      </div>
+    </section>
+  </main>
+</div>
+
+<dialog id="result" aria-labelledby="result-title">
+  <div class="dialog-content">
+    <p class="eyebrow" id="result-label"></p>
+    <h2 id="result-title"></h2>
+    <p id="result-detail" class="result-detail"></p>
+    <div id="result-medal" class="result-medal" hidden>
+      <span class="medal-symbol" aria-hidden="true"></span>
+      <div><span class="result-medal-type" id="result-medal-type"></span><strong id="result-medal-name"></strong></div>
+    </div>
+    <div class="dialog-actions">
+      <button type="button" id="result-main" class="primary"></button>
+      <button type="button" id="result-alt" class="quiet"></button>
+    </div>
+  </div>
+</dialog>
+<noscript><p class="noscript">Enable JavaScript to play The Last Ten Meters.</p></noscript>
+<script>
+"use strict";
+
+const TAU = Math.PI * 2;
+const STEP = 1 / 120;
+const DOCK_RADIUS = 108;
+const DOCK_OFFSET = 127;
+const DOCK_DISTANCE = 19;
+const DOCK_SPEED = 22;
+const DOCK_ANGLE = 21 * Math.PI / 180;
+const ROPE_LENGTH = 58;
+const CARGO_SPEED = 17;
+const WORLD = {x: 32, y: 67, width: 936, height: 475};
+const BERTH = {x: 823, y: 247, width: 86, height: 94};
+const CARGO_GUIDE = {x: 680, y: 237, width: 225, height: 114};
+const WALLS = [
+  {x: 721, y: 168, width: 217, height: 66},
+  {x: 721, y: 355, width: 217, height: 66},
+  {x: 921, y: 234, width: 24, height: 121}
+];
+const MISSIONS = [
+  {
+    name: "First Contact",
+    medal: "Soft Landing",
+    start: {x: 285, y: 303},
+    goal: "Approach the lit port nose-first. Hold within 19 m of the capture point, under 22 m/s, and within 21° of the correct heading."
+  },
+  {
+    name: "Drift Match",
+    medal: "Matched Motion",
+    start: {x: 283, y: 365},
+    goal: "Catch the drifting station. Match its motion and enter the lit port at 22 m/s relative speed or less."
+  },
+  {
+    name: "Rotating Port",
+    medal: "Perfect Timing",
+    start: {x: 305, y: 351},
+    goal: "Track the port as it rotates around the hull. Match the port’s motion and line up with the moving corridor."
+  },
+  {
+    name: "Cargo Recovery",
+    medal: "Safe Return",
+    start: {x: 383, y: 386},
+    goal: "Use Space to hook the pod. Tow it through the green guide and let it settle in the marked berth."
+  }
+];
+
+const add = (a, b) => ({x: a.x + b.x, y: a.y + b.y});
+const subtract = (a, b) => ({x: a.x - b.x, y: a.y - b.y});
+const scale = (a, n) => ({x: a.x * n, y: a.y * n});
+const length = a => Math.hypot(a.x, a.y);
+const distance = (a, b) => length(subtract(a, b));
+const dot = (a, b) => a.x * b.x + a.y * b.y;
+const cross = (a, b) => a.x * b.y - a.y * b.x;
+const direction = angle => ({x: Math.cos(angle), y: Math.sin(angle)});
+const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
+const angleDifference = (from, to) => ((to - from + Math.PI) % TAU + TAU) % TAU - Math.PI;
+const inside = (box, point, padding = 0) =>
+  point.x >= box.x - padding && point.x < box.x + box.width + padding &&
+  point.y >= box.y - padding && point.y < box.y + box.height + padding;
+
+class Flight {
+  constructor(index = 0) {
+    this.index = index;
+    this.time = 0;
+    this.position = MISSIONS[index].start;
+    this.velocity = {x: 0, y: 0};
+    this.heading = index === 3 ? -0.25 : 0;
+    this.cargo = {x: 321, y: 405};
+    this.cargoVelocity = {x: index === 3 ? 2.5 : 0, y: index === 3 ? -1 : 0};
+    this.tethered = false;
+    this.tension = 0;
+    this.fuel = 100;
+    this.throttle = 0;
+    this.contact = 0;
+    this.outcome = "";
+    this.detail = "";
+    this.notice = "";
+    this.noticeTime = 0;
+    this.recordTime = 0;
+    this.history = [this.snapshot()];
+  }
+
+  station(at = this.time) {
+    if (this.index === 1) {
+      return {x: 765 + 62 * Math.sin(0.27 * at), y: 300 + 81 * Math.sin(0.32 * at)};
+    }
+    return {x: 755, y: this.index === 0 ? 303 : 306};
+  }
+
+  portAngle(at = this.time) {
+    return this.index === 2 ? Math.PI - 0.23 + 0.145 * at : Math.PI;
+  }
+
+  port(at = this.time, offset = DOCK_RADIUS) {
+    return add(this.station(at), scale(direction(this.portAngle(at)), offset));
+  }
+
+  targetVelocity(at = this.time) {
+    if (this.index === 1) {
+      return {x: 62 * 0.27 * Math.cos(0.27 * at), y: 81 * 0.32 * Math.cos(0.32 * at)};
+    }
+    if (this.index === 2) {
+      return scale(direction(this.portAngle(at) + Math.PI / 2), DOCK_OFFSET * 0.145);
+    }
+    return {x: 0, y: 0};
+  }
+
+  relativeSpeed() {
+    return distance(this.velocity, this.targetVelocity());
+  }
+
+  alignment() {
+    return Math.abs(angleDifference(this.portAngle() + Math.PI, this.heading));
+  }
+
+  snapshot() {
+    return {
+      time: this.time,
+      position: this.position,
+      heading: this.heading,
+      cargo: this.cargo,
+      tethered: this.tethered,
+      throttle: this.throttle
+    };
+  }
+
+  toggleTether() {
+    if (this.index !== 3 || this.outcome) return;
+    if (this.tethered) {
+      this.tethered = false;
+      this.tension = 0;
+      this.notice = "Tether released";
+    } else if (distance(this.position, this.cargo) > 78) {
+      this.notice = "Move within 78 m of the pod";
+    } else if (distance(this.velocity, this.cargoVelocity) > 43) {
+      this.notice = "Match the pod’s speed to attach";
+    } else {
+      this.tethered = true;
+      this.notice = "Tether connected";
+    }
+    this.noticeTime = 2.8;
+  }
+
+  step(dt, turn, thrust, precision) {
+    if (this.outcome) return;
+    this.time += dt;
+    this.noticeTime = Math.max(0, this.noticeTime - dt);
+    this.heading = angleDifference(0, this.heading + turn * (precision ? 1.02 : 2.42) * dt);
+    this.throttle = this.fuel > 0 ? thrust * (precision ? 0.34 : 1) : 0;
+    this.fuel = Math.max(0, this.fuel - Math.abs(this.throttle) * 3.55 * dt);
+    const acceleration = this.throttle * (this.throttle >= 0 ? 82 : 68);
+    this.velocity = add(this.velocity, scale(direction(this.heading), acceleration * dt));
+
+    if (this.index === 3) {
+      this.applyTether(dt);
+      this.applyCargoGuide(dt);
+      this.cargo = add(this.cargo, scale(this.cargoVelocity, dt));
+    }
+    this.position = add(this.position, scale(this.velocity, dt));
+
+    if (!inside(WORLD, this.position)) {
+      this.finish("failure", "Flight boundary exceeded.");
+    } else if (this.index === 3) {
+      this.checkCargo(dt);
+    } else {
+      this.checkDocking(dt);
+    }
+
+    this.recordTime += dt;
+    if (this.recordTime + 1e-9 >= 1 / 30 || this.outcome) {
+      this.recordTime = Math.max(0, this.recordTime - 1 / 30);
+      this.history.push(this.snapshot());
+      if (this.history.length > 92) this.history.shift();
+    }
+  }
+
+  applyTether(dt) {
+    this.tension = 0;
+    if (!this.tethered) return;
+    const offset = subtract(this.position, this.cargo);
+    const separation = length(offset);
+    const stretch = separation - ROPE_LENGTH;
+    if (stretch <= 0) return;
+    const axis = scale(offset, 1 / separation);
+    const rate = dot(subtract(this.velocity, this.cargoVelocity), axis);
+    this.tension = clamp(stretch * 11 + rate * 4.5, 0, 149);
+    const impulse = scale(axis, this.tension * dt);
+    this.velocity = subtract(this.velocity, impulse);
+    this.cargoVelocity = add(this.cargoVelocity, scale(impulse, 0.66));
+  }
+
+  applyCargoGuide(dt) {
+    if (!inside(CARGO_GUIDE, this.cargo)) return;
+    const lane = CARGO_GUIDE.y + CARGO_GUIDE.height / 2;
+    const steering = (lane - this.cargo.y) * 0.95 - this.cargoVelocity.y * 2;
+    const cappedSpeed = clamp(this.cargoVelocity.x, -13.5, 13.5);
+    this.cargoVelocity = {
+      x: this.cargoVelocity.x + clamp(cappedSpeed - this.cargoVelocity.x, -23 * dt, 23 * dt),
+      y: this.cargoVelocity.y + clamp(steering, -27, 27) * dt
+    };
+  }
+
+  checkDocking(dt) {
+    const outward = direction(this.portAngle());
+    const offset = subtract(this.position, this.port(this.time, DOCK_OFFSET));
+    const approachDepth = dot(offset, outward);
+    const offCenter = Math.abs(cross(offset, outward));
+    const speed = this.relativeSpeed();
+    const angle = this.alignment();
+
+    if (length(offset) <= DOCK_DISTANCE && approachDepth >= -9 && speed <= DOCK_SPEED && angle <= DOCK_ANGLE) {
+      this.contact += dt;
+      if (this.contact >= 0.2) this.finish("success", "Docking clamps locked.");
+    } else {
+      this.contact = 0;
+      const badApproach = speed > DOCK_SPEED || angle > DOCK_ANGLE;
+      if (badApproach && approachDepth < -8 && approachDepth > -30 && offCenter < 22) {
+        this.finish("failure", speed > DOCK_SPEED ? "Docking impact. Approach speed was too high." : "Docking impact. The nose was misaligned.");
+      }
+    }
+    if (!this.outcome && distance(this.position, this.station()) < 85) {
+      this.finish("failure", "Your shuttle struck the station hull.");
+    }
+  }
+
+  checkCargo(dt) {
+    if (!inside(WORLD, this.cargo)) {
+      this.finish("failure", "The cargo pod drifted beyond the flight boundary.");
+      return;
+    }
+    for (const wall of WALLS) {
+      if (inside(wall, this.position, 12)) {
+        this.finish("failure", "Your shuttle struck the hangar wall.");
+        return;
+      }
+      if (inside(wall, this.cargo, 17)) {
+        this.finish("failure", "The cargo pod struck the hangar wall.");
+        return;
+      }
+    }
+    if (distance(this.position, this.cargo) < 32) {
+      this.finish("failure", "Your shuttle struck the cargo pod.");
+      return;
+    }
+    if (inside(BERTH, this.cargo) && length(this.cargoVelocity) <= CARGO_SPEED) {
+      this.contact += dt;
+      if (this.contact >= 0.65) this.finish("success", "Cargo secured inside the hangar.");
+    } else {
+      this.contact = 0;
+    }
+  }
+
+  finish(outcome, detail) {
+    this.outcome = outcome;
+    this.detail = detail;
+  }
+}
+
+const PALETTE = {
+  cyan: "#90dce5",
+  lime: "#e4f18c",
+  coral: "#f6a395",
+  ink: "#e7f2f2",
+  muted: "#a1bdcd",
+  edge: "#4b6b80"
+};
+const backdrop = new Image();
+backdrop.src = "data:image/webp;base64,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";
+
+function trace(ctx, points, color, width = 1, dash = []) {
+  if (!points.length) return;
+  ctx.beginPath();
+  ctx.moveTo(points[0].x, points[0].y);
+  for (const point of points.slice(1)) ctx.lineTo(point.x, point.y);
+  ctx.setLineDash(dash);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.stroke();
+  ctx.setLineDash([]);
+}
+
+function line(ctx, x1, y1, x2, y2, color, width = 1, dash = []) {
+  trace(ctx, [{x: x1, y: y1}, {x: x2, y: y2}], color, width, dash);
+}
+
+function disc(ctx, x, y, radius, fill, stroke, width = 1) {
+  ctx.beginPath();
+  ctx.arc(x, y, radius, 0, TAU);
+  if (fill) {
+    ctx.fillStyle = fill;
+    ctx.fill();
+  }
+  if (stroke) {
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = width;
+    ctx.stroke();
+  }
+}
+
+function tile(ctx, x, y, width, height, fill, color, lineWidth = 1) {
+  if (fill) {
+    ctx.fillStyle = fill;
+    ctx.fillRect(x, y, width, height);
+  }
+  if (color) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = lineWidth;
+    ctx.strokeRect(x, y, width, height);
+  }
+}
+
+function polygon(ctx, points, fill, stroke) {
+  ctx.beginPath();
+  ctx.moveTo(...points[0]);
+  for (const point of points.slice(1)) ctx.lineTo(...point);
+  ctx.closePath();
+  ctx.fillStyle = fill;
+  ctx.fill();
+  if (stroke) {
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
+  }
+}
+
+function tag(ctx, text, x, y, color = PALETTE.muted, size = 13) {
+  ctx.font = size + 'px Consolas, monospace';
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+}
+
+function space(ctx) {
+  ctx.fillStyle = "#0a1525";
+  ctx.fillRect(0, 0, 1000, 600);
+  if (backdrop.complete && backdrop.naturalWidth) ctx.drawImage(backdrop, 0, 0, 1000, 600);
+}
+
+function drawShuttle(ctx, position, heading, throttle, time) {
+  ctx.save();
+  ctx.translate(position.x, position.y);
+  ctx.rotate(heading);
+  if (throttle > 0.01) {
+    const plume = 28 + throttle * 22 + Math.sin(time * 65) * 3.5;
+    const exhaust = ctx.createLinearGradient(-14, 0, -plume, 0);
+    exhaust.addColorStop(0, "#b0faff");
+    exhaust.addColorStop(1, "#51b5f400");
+    polygon(ctx, [[-14,-6],[-plume,0],[-14,6]], exhaust);
+  } else if (throttle < -0.01) {
+    line(ctx, 2, -9, 12 - 13 * throttle, -14, "#f6ba91", 2.2);
+    line(ctx, 2, 9, 12 - 13 * throttle, 14, "#f6ba91", 2.2);
+  }
+  polygon(ctx, [[21,0],[7,-6],[-4,-8],[-14,-15],[-13,-5],[-18,-4],[-18,4],[-13,5],[-14,15],[-4,8],[7,6]],
+    "#d7e5e9", "#8de2e8");
+  polygon(ctx, [[11,0],[-2,-3],[-8,0],[-2,3]], "#2d718a");
+  ctx.restore();
+}
+
+function stationBody(ctx, center) {
+  ctx.save();
+  ctx.translate(center.x, center.y);
+  for (const side of [-1, 1]) {
+    tile(ctx, -5, side < 0 ? -100 : 0, 10, 100, "#668295");
+    const y = side * 100;
+    tile(ctx, -54, y - 13, 108, 26, "#223b59", "#658ca1", 1.5);
+    for (let x = -40; x < 54; x += 15) line(ctx, x, y - 12, x, y + 12, "#507f9b");
+    line(ctx, -54, y, 54, y, "#4c7395");
+    for (const x of [-49, 43]) tile(ctx, x, y - 10, 6, 2, "#9ecddd");
+  }
+  disc(ctx, 5, 6, 74, "#050b14a0");
+  const hull = ctx.createLinearGradient(-65, -65, 68, 61);
+  hull.addColorStop(0, "#5b788c");
+  hull.addColorStop(.5, "#344d60");
+  hull.addColorStop(1, "#203943");
+  disc(ctx, 0, 0, 72, hull, "#7695a5", 2);
+  disc(ctx, 0, 0, 57, "#142331", "#668699", 1.5);
+  for (let index = 0; index < 16; index++) {
+    const radial = direction(TAU * index / 16);
+    trace(ctx, [scale(radial, 60), scale(radial, 69)], index % 4 ? "#678496" : "#b3d1d8", index % 4 ? 1 : 2);
+  }
+  disc(ctx, 0, 0, 34, "#263e50", "#4e6b7b");
+  disc(ctx, 0, 0, 23, "#182b3a", "#9ab6c1", 1.5);
+  disc(ctx, 0, 0, 11, "#294b5f", PALETTE.cyan, 1);
+  for (const point of [{x:0,y:43}, {x:43,y:0}, {x:0,y:-43}, {x:-43,y:0}]) {
+    disc(ctx, point.x, point.y, 2, "#b8e0e8");
+  }
+  ctx.restore();
+}
+
+function drawPort(ctx, center, angle, showCorridor) {
+  ctx.save();
+  ctx.translate(center.x, center.y);
+  ctx.rotate(angle);
+  if (showCorridor) {
+    polygon(ctx, [[DOCK_RADIUS + 19, -20], [DOCK_RADIUS + 172, -38],
+      [DOCK_RADIUS + 172, 38], [DOCK_RADIUS + 19, 20]], "#90dce510");
+    for (const side of [-1, 1]) {
+      line(ctx, DOCK_RADIUS + 20, side * 20, DOCK_RADIUS + 172, side * 38, "#90dce58a", 1.1, [6, 8]);
+    }
+    disc(ctx, DOCK_OFFSET, 0, DOCK_DISTANCE, null, "#90dce574");
+  }
+  tile(ctx, 67, -8, 40, 16, "#4d697b", "#83a7b9");
+  tile(ctx, 73, -4, 34, 8, "#214754");
+  disc(ctx, DOCK_RADIUS, 0, 19, "#90dce529");
+  line(ctx, DOCK_RADIUS, -13, DOCK_RADIUS, 13, PALETTE.cyan, 3);
+  for (const side of [-1, 1]) {
+    line(ctx, DOCK_RADIUS + 8, side * 21, DOCK_RADIUS + 25, side * 21, PALETTE.cyan, 1.5);
+  }
+  disc(ctx, DOCK_RADIUS, 0, 3, PALETTE.ink);
+  ctx.restore();
+}
+
+function drawHangar(ctx) {
+  const guide = CARGO_GUIDE;
+  tile(ctx, guide.x, guide.y, guide.width, guide.height, "#e4f18c12");
+  for (const y of [guide.y, guide.y + guide.height]) {
+    line(ctx, guide.x, y, guide.x + guide.width, y, "#e4f18c7a", 1.2, [5, 6]);
+  }
+  for (const wall of WALLS) {
+    tile(ctx, wall.x, wall.y, wall.width, wall.height, "#293d4f", "#6a899c", 2);
+    tile(ctx, wall.x + 6, wall.y + 6, wall.width - 12, wall.height - 12, null, "#17283b");
+    if (wall.width < 100) continue;
+    for (let shift = 16; shift < wall.width - 10; shift += 27) {
+      line(ctx, wall.x + shift, wall.y + 12, wall.x + shift, wall.y + wall.height - 12, "#577383", 2);
+    }
+  }
+  tile(ctx, BERTH.x, BERTH.y, BERTH.width, BERTH.height, "#e4f18c2c", PALETTE.lime, 1.8);
+  line(ctx, 656, 294, 908, 294, "#e4f18c62", 1.1, [7, 7]);
+  tag(ctx, "CARGO BERTH", 807, 154, PALETTE.lime);
+}
+
+function drawCargo(ctx, frame) {
+  const {cargo, position, tethered} = frame;
+  if (tethered) {
+    const points = [cargo];
+    if (distance(cargo, position) < ROPE_LENGTH) points.push(add(scale(add(cargo, position), 0.5), {x:0, y:10}));
+    points.push(position);
+    trace(ctx, points, PALETTE.lime, 1.7);
+  } else {
+    disc(ctx, cargo.x, cargo.y, 28, null, "#e4f18c70");
+  }
+  ctx.save();
+  ctx.translate(cargo.x, cargo.y);
+  polygon(ctx, [[-20,-8],[-12,-15],[14,-15],[20,-8],[20,8],[14,15],[-12,15],[-20,8]],
+    "#2a3b44", PALETTE.lime);
+  tile(ctx, -11, -8, 22, 16, "#a3ad80");
+  tile(ctx, -3, -8, 6, 16, "#2b3d4b");
+  ctx.restore();
+  tag(ctx, "CARGO", cargo.x - 19, cargo.y - 33, PALETTE.lime);
+}
+
+function drawFlight(canvas, flight, frame, replay, active) {
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(canvas.width / 1000, 0, 0, canvas.height / 600, 0, 0);
+  space(ctx);
+  for (let x = 48; x < 978; x += 48) line(ctx, x, 58, x, 545, "#a5d8f01c");
+  for (let y = 64; y < 548; y += 48) line(ctx, 31, y, 968, y, "#a5d8f01c");
+  for (const corner of [{x:32,y:67},{x:968,y:67},{x:32,y:542},{x:968,y:542}]) {
+    line(ctx, corner.x, corner.y, corner.x + (corner.x < 500 ? 14 : -14), corner.y, "#9fcbdb8b");
+    line(ctx, corner.x, corner.y, corner.x, corner.y + (corner.y < 300 ? 14 : -14), "#9fcbdb8b");
+  }
+
+  if (flight.index === 3) {
+    drawHangar(ctx);
+    drawCargo(ctx, frame);
+  } else {
+    const center = flight.station(frame.time);
+    const port = flight.port(frame.time);
+    disc(ctx, center.x, center.y, 116, null, "#91d8ed42");
+    stationBody(ctx, center);
+    drawPort(ctx, center, flight.portAngle(frame.time), true);
+    tag(ctx, "PORT", port.x - 15, port.y + 54, PALETTE.cyan);
+  }
+  if (replay) {
+    const recent = flight.history.slice(0, Math.max(2, Math.min(flight.history.length, replay.frame + 1)));
+    trace(ctx, recent.map(sample => sample.position), PALETTE.coral, 2.1);
+    trace(ctx, recent.map(sample => flight.index === 3 ? sample.cargo : flight.port(sample.time, DOCK_OFFSET)), PALETTE.cyan, 2.1);
+  }
+  disc(ctx, frame.position.x, frame.position.y, 29, null, "#d8edf061", 1);
+  drawShuttle(ctx, frame.position, frame.heading, active || replay ? frame.throttle : 0, frame.time);
+  tag(ctx, "YOU", frame.position.x - 12, frame.position.y - 37, PALETTE.ink);
+}
+
+function drawTitle(canvas) {
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(canvas.width / 1000, 0, 0, canvas.height / 600, 0, 0);
+  space(ctx);
+  const light = ctx.createRadialGradient(695, 287, 16, 695, 287, 345);
+  light.addColorStop(0, "#477a925f");
+  light.addColorStop(1, "#17334900");
+  tile(ctx, 0, 0, 1000, 600, light);
+  for (const radius of [144, 186, 240, 310]) disc(ctx, 693, 289, radius, null, "#9fc6df32");
+  line(ctx, 184, 289, 1000, 289, "#aed1e638", 1, [2, 8]);
+  line(ctx, 693, 16, 693, 600, "#aed1e632", 1, [2, 8]);
+  ctx.save();
+  ctx.translate(693, 289);
+  ctx.scale(1.31, 1.31);
+  ctx.rotate(0.12);
+  stationBody(ctx, {x:0,y:0});
+  drawPort(ctx, {x:0,y:0}, Math.PI - 0.39, true);
+  ctx.restore();
+  const shuttle = {x: 388, y: 382};
+  disc(ctx, shuttle.x, shuttle.y, 33, null, "#9ae7f09c");
+  drawShuttle(ctx, shuttle, -0.30, .39, 0);
+  const target = {x: 570, y: 324};
+  trace(ctx, [shuttle, target], "#b9eef4ad", 1.1, [3, 8]);
+  trace(ctx, [{x: 734, y: 167}, {x: 766, y: 121}, {x: 899, y: 121}], "#b6d9e67c");
+  tag(ctx, "STATION", 800, 109, PALETTE.muted, 15);
+}
+
+const SAVE_KEY = "theLastTenMeters.campaign.v1";
+const byId = id => document.getElementById(id);
+const titleScreen = byId("title-screen");
+const flightScreen = byId("flight-screen");
+const canvas = byId("flight-art");
+const resultDialog = byId("result");
+const resultMain = byId("result-main");
+const resultAlt = byId("result-alt");
+const metricNames = [0, 1, 2].map(index => byId("metric-name-" + index));
+const metricValues = [0, 1, 2].map(index => byId("metric-value-" + index));
+const keys = new Set();
+const touchKeys = new Map();
+const movementKeys = new Set([
+  "KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "ShiftLeft", "ShiftRight"
+]);
+
+let mode = "title";
+let flight = new Flight();
+let progress = [];
+let canStore = true;
+let newMedal = false;
+let replayElapsed = 0;
+let lastFrameTime = null;
+let accumulator = 0;
+let dirty = true;
+
+function readProgress() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    const saved = raw ? JSON.parse(raw) : null;
+    if (!saved || saved.version !== 1 || !Array.isArray(saved.records)) return [];
+    const records = [];
+    for (const entry of saved.records.slice(0, MISSIONS.length)) {
+      if (!Number.isFinite(entry) || entry < 0) break;
+      records.push(entry);
+    }
+    return records;
+  } catch (error) {
+    if (error.name !== "SyntaxError") canStore = false;
+    return [];
+  }
+}
+
+function mergeProgress(other) {
+  for (const [index, time] of other.entries()) {
+    progress[index] = Math.min(time, progress[index] ?? Infinity);
+  }
+}
+
+function saveCompletion(index, time) {
+  mergeProgress(readProgress());
+  const earned = index === progress.length;
+  progress[index] = Math.min(time, progress[index] ?? Infinity);
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({version: 1, records: progress}));
+    canStore = true;
+  } catch {
+    canStore = false;
+  }
+  updateSaveStatus();
+  return earned;
+}
+
+function updateSaveStatus() {
+  const status = byId("save-status");
+  status.dataset.persistent = String(canStore);
+  status.textContent = canStore ? (progress.length ? "Progress saved" : "Local save") : "Session-only progress";
+}
+
+function timecode(seconds) {
+  const whole = Math.max(0, Math.floor(seconds));
+  return String(Math.floor(whole / 60)).padStart(2, "0") + ":" + String(whole % 60).padStart(2, "0");
+}
+
+function selectMission(index) {
+  if (!Number.isInteger(index) || index < 0 || index >= MISSIONS.length || index > progress.length) return;
+  flight = new Flight(index);
+  setMode("briefing");
+}
+
+function continueCampaign() {
+  selectMission(Math.min(progress.length, MISSIONS.length - 1));
+  byId("launch").focus();
+}
+
+function updateTitle() {
+  const grid = byId("title-missions");
+  const medals = byId("medal-list");
+  const bars = byId("title-progress");
+  grid.replaceChildren();
+  medals.replaceChildren();
+  bars.replaceChildren();
+
+  for (const [index, mission] of MISSIONS.entries()) {
+    const earned = index < progress.length;
+    const locked = index > progress.length;
+    const bar = document.createElement("span");
+    bar.classList.toggle("earned", earned);
+    bars.append(bar);
+
+    const missionCard = document.createElement("button");
+    missionCard.type = "button";
+    missionCard.className = "mission-card";
+    missionCard.disabled = locked;
+    missionCard.dataset.complete = String(earned);
+
+    const header = document.createElement("span");
+    const number = document.createElement("span");
+    number.className = "mission-id";
+    number.textContent = String(index + 1).padStart(2, "0");
+    const status = document.createElement("span");
+    status.className = "mission-status";
+    status.textContent = earned ? "Completed" : locked ? "Locked" : "Ready";
+    header.append(number, status);
+    const name = document.createElement("strong");
+    name.textContent = mission.name;
+    missionCard.append(header, name);
+    missionCard.addEventListener("click", () => {
+      selectMission(index);
+      byId("launch").focus();
+    });
+    grid.append(missionCard);
+
+    const medal = document.createElement("article");
+    medal.className = "medal-card";
+    medal.dataset.earned = String(earned);
+    const symbol = document.createElement("span");
+    symbol.className = "medal-symbol";
+    symbol.setAttribute("aria-hidden", "true");
+    const details = document.createElement("div");
+    const medalName = document.createElement("strong");
+    medalName.textContent = mission.medal;
+    const medalStatus = document.createElement("span");
+    medalStatus.className = "medal-state";
+    medalStatus.textContent = earned ? "Best " + timecode(progress[index]) : "Complete Mission " + (index + 1);
+    details.append(medalName, medalStatus);
+    medal.append(symbol, details);
+    medals.append(medal);
+  }
+
+  byId("title-count").textContent = progress.length + " of 4 missions complete";
+  byId("medal-count").textContent = progress.length + " of 4 earned";
+  byId("continue").textContent = progress.length === 0 ? "Begin campaign" :
+    progress.length === MISSIONS.length ? "Replay Mission 4" : "Continue to Mission " + (progress.length + 1);
+}
+
+function setMode(next) {
+  if (resultDialog.open && next !== "result") resultDialog.close();
+  keys.clear();
+  touchKeys.clear();
+  accumulator = 0;
+  mode = next;
+  dirty = true;
+  const title = mode === "title";
+  const isCargo = flight.index === 3;
+  document.body.dataset.screen = title ? "title" : "flight";
+  titleScreen.hidden = !title;
+  flightScreen.hidden = title;
+  byId("home").hidden = title;
+  byId("touch-tether").hidden = !isCargo;
+  byId("hint-tether").hidden = !isCargo;
+  byId("replay-bar").hidden = mode !== "replay";
+  if (title) {
+    updateTitle();
+    byId("continue").focus({preventScroll:true});
+    window.scrollTo(0, 0);
+    return;
+  }
+
+  byId("mission-number").textContent = "Mission " + (flight.index + 1) + " / 4";
+  byId("flight-title").textContent = MISSIONS[flight.index].name;
+  byId("objective").textContent = MISSIONS[flight.index].goal;
+  byId("phase").textContent = {
+    briefing: "Briefing",
+    flight: "In flight",
+    paused: "Paused",
+    result: "Flight ended",
+    replay: "Replay · ½ speed"
+  }[mode];
+  byId("launch").hidden = mode === "result";
+  byId("launch").textContent = {
+    briefing: "Begin mission", flight: "Pause flight", paused: "Resume flight", replay: "End replay"
+  }[mode] ?? "";
+  updateTelemetry();
+
+  if (["briefing", "flight"].includes(mode)) {
+    window.scrollTo(0, 0);
+    if (mode === "flight") canvas.focus({preventScroll:true});
+  }
+}
+
+function retryMission() {
+  flight = new Flight(flight.index);
+  setMode("flight");
+}
+
+function applyFlightAction() {
+  if (mode === "briefing" || mode === "paused") setMode("flight");
+  else if (mode === "flight") setMode("paused");
+  else if (mode === "replay") showResult();
+}
+
+function showResult() {
+  setMode("result");
+  const success = flight.outcome === "success";
+  const final = success && flight.index === MISSIONS.length - 1;
+  resultDialog.dataset.tone = success ? "success" : "failure";
+  byId("result-label").textContent = final ? "Campaign complete" : "Mission " + (flight.index + 1);
+  byId("result-title").textContent = success ? "Mission complete" : "Mission failed";
+  byId("result-detail").textContent = flight.detail;
+  byId("result-medal").hidden = !success;
+  byId("result-medal-type").textContent = newMedal ? "Achievement earned" : "Achievement";
+  byId("result-medal-name").textContent = MISSIONS[flight.index].medal;
+
+  if (final) {
+    resultMain.textContent = "Return to title";
+    resultMain.onclick = () => setMode("title");
+    resultAlt.textContent = "Retry Mission 4";
+    resultAlt.onclick = retryMission;
+  } else if (success) {
+    resultMain.textContent = "Next mission";
+    resultMain.onclick = () => {
+      selectMission(flight.index + 1);
+      byId("launch").focus();
+    };
+    resultAlt.textContent = "Return to title";
+    resultAlt.onclick = () => setMode("title");
+  } else {
+    resultMain.textContent = "Retry mission";
+    resultMain.onclick = retryMission;
+    resultAlt.textContent = "Watch replay";
+    resultAlt.onclick = () => {
+      replayElapsed = 0;
+      setMode("replay");
+      byId("launch").focus();
+    };
+  }
+  if (!resultDialog.open) resultDialog.showModal();
+  resultMain.focus();
+}
+
+function updateTelemetry(frame = flight.snapshot()) {
+  byId("clock").textContent = "T+ " + timecode(frame.time);
+  byId("notice").hidden = mode !== "flight" || flight.noticeTime <= 0;
+  byId("notice").textContent = flight.notice;
+  byId("fuel").value = flight.fuel;
+  byId("fuel-number").textContent = Math.ceil(flight.fuel) + "%";
+
+  let readings;
+  if (flight.index === 3) {
+    const range = distance(flight.cargo, {x: 866, y: 294});
+    const speed = length(flight.cargoVelocity);
+    readings = [
+      ["Cargo to berth", range.toFixed(0) + " m", inside(BERTH, flight.cargo)],
+      ["Cargo speed", speed.toFixed(1) + " m/s", speed <= CARGO_SPEED],
+      ["Tether", flight.tethered ? (flight.tension > 1 ? "Under load" : "Slack") : "Open", flight.tethered]
+    ];
+  } else {
+    const range = distance(flight.position, flight.port(flight.time, DOCK_OFFSET));
+    const speed = flight.relativeSpeed();
+    const angle = flight.alignment() * 180 / Math.PI;
+    readings = [
+      ["Capture distance", range.toFixed(0) + " m", range <= DOCK_DISTANCE],
+      ["Relative speed", speed.toFixed(1) + " m/s", speed <= DOCK_SPEED],
+      ["Nose alignment", angle.toFixed(0) + "°", angle <= 21]
+    ];
+  }
+  for (const [index, [name, value, within]] of readings.entries()) {
+    if (metricNames[index].textContent !== name) metricNames[index].textContent = name;
+    if (metricValues[index].textContent !== value) metricValues[index].textContent = value;
+    metricValues[index].dataset.ok = String(within);
+  }
+}
+
+function isHeld(...codes) {
+  return codes.some(code => keys.has(code) || [...touchKeys.values()].includes(code));
+}
+
+function animate(now) {
+  const elapsed = lastFrameTime === null ? 0 : Math.min(0.08, (now - lastFrameTime) / 1000);
+  lastFrameTime = now;
+  if (mode === "flight") {
+    accumulator += elapsed;
+    const turn = Number(isHeld("KeyD", "ArrowRight")) - Number(isHeld("KeyA", "ArrowLeft"));
+    const thrust = Number(isHeld("KeyW", "ArrowUp")) - Number(isHeld("KeyS", "ArrowDown"));
+    const precision = isHeld("ShiftLeft", "ShiftRight");
+    while (accumulator >= STEP) {
+      flight.step(STEP, turn, thrust, precision);
+      accumulator -= STEP;
+      if (flight.outcome) {
+        newMedal = flight.outcome === "success" && saveCompletion(flight.index, flight.time);
+        showResult();
+        break;
+      }
+    }
+    dirty = true;
+  } else if (mode === "replay") {
+    replayElapsed += elapsed;
+    if (replayElapsed > (flight.history.length - 1) / 15 + 0.8) showResult();
+    dirty = true;
+  }
+
+  if (dirty && mode !== "title") {
+    if (mode === "replay") {
+      const last = flight.history.length - 1;
+      const frameIndex = clamp(Math.floor(replayElapsed * 15), 0, last);
+      const frame = flight.history[frameIndex];
+      byId("replay-fill").style.width = (last ? frameIndex / last * 100 : 100) + "%";
+      drawFlight(canvas, flight, frame, {frame:frameIndex}, false);
+      updateTelemetry(frame);
+    } else {
+      drawFlight(canvas, flight, flight.snapshot(), null, mode === "flight");
+      updateTelemetry();
+    }
+    dirty = false;
+  }
+
+  requestAnimationFrame(animate);
+}
+
+byId("continue").addEventListener("click", continueCampaign);
+byId("home").addEventListener("click", () => setMode("title"));
+byId("launch").addEventListener("click", applyFlightAction);
+byId("touch-tether").addEventListener("click", () => {
+  if (mode === "flight") {
+    flight.toggleTether();
+    canvas.focus({preventScroll:true});
+  }
+});
+
+for (const button of document.querySelectorAll("[data-hold]")) {
+  button.addEventListener("pointerdown", event => {
+    if (mode !== "flight") return;
+    event.preventDefault();
+    button.setPointerCapture(event.pointerId);
+    touchKeys.set(event.pointerId, button.dataset.hold);
+  });
+  for (const signal of ["pointerup", "pointercancel", "lostpointercapture"]) {
+    button.addEventListener(signal, event => touchKeys.delete(event.pointerId));
+  }
+}
+
+resultDialog.addEventListener("cancel", event => event.preventDefault());
+window.addEventListener("keydown", event => {
+  if (event.altKey || event.metaKey || event.ctrlKey) return;
+  if (mode === "flight" && movementKeys.has(event.code)) {
+    event.preventDefault();
+    keys.add(event.code);
+    return;
+  }
+  if (event.repeat) return;
+  if (mode === "title" && /^Digit[1-4]$/.test(event.code)) {
+    selectMission(Number(event.code.slice(-1)) - 1);
+    if (mode === "briefing") byId("launch").focus();
+  } else if (mode === "flight" && event.code === "Space" && flight.index === 3) {
+    event.preventDefault();
+    flight.toggleTether();
+  } else if (event.code === "KeyR" && ["flight", "paused", "briefing"].includes(mode)) {
+    retryMission();
+  } else if (event.code === "KeyT" && mode === "result" && flight.outcome === "failure") {
+    resultAlt.click();
+  } else if (event.code === "Escape" && ["flight", "paused", "replay"].includes(mode)) {
+    event.preventDefault();
+    applyFlightAction();
+  }
+});
+window.addEventListener("keyup", event => keys.delete(event.code));
+window.addEventListener("blur", () => {
+  keys.clear();
+  if (mode === "flight") setMode("paused");
+});
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && mode === "flight") setMode("paused");
+});
+window.addEventListener("storage", event => {
+  if (event.key !== SAVE_KEY) return;
+  mergeProgress(readProgress());
+  updateSaveStatus();
+  if (mode === "title") updateTitle();
+});
+
+progress = readProgress();
+updateSaveStatus();
+setMode("title");
+drawTitle(byId("title-art"));
+backdrop.addEventListener("load", () => {
+  drawTitle(byId("title-art"));
+  dirty = true;
+});
+
+requestAnimationFrame(animate);
+
+</script>
+</body>
+</html>
